@@ -2,21 +2,27 @@ require "zinzout/version"
 require 'zlib'
 
 module Zinzout
-  class Error < StandardError; end
-
   DEFAULT_ENCODING = "utf-8"
 
+  # Open a file (or STDIN) for reading, transparently handling gzip.
+  # With a block, yields the IO, closes it afterwards, and returns nil.
+  # Without a block, returns the raw IO (caller must close).
   def self.zin(filename = nil, encoding: DEFAULT_ENCODING)
-    zin = Zin.new(filename, encoding)
+    zin = Zin.open(filename, encoding)
     if block_given?
       yield zin.io
       zin.close
+      nil
+    else
+      zin.io
     end
-    zin.io
   end
 
+  # Open a file (or STDOUT) for writing, transparently handling gzip.
+  # With a block, yields the IO, closes it afterwards, and returns nil.
+  # Without a block, returns the raw IO (caller must close).
   def self.zout(filename = nil, encoding: DEFAULT_ENCODING)
-    zout = Zout.new(filename, encoding)
+    zout = Zout.open(filename, encoding)
     if block_given?
       yield zout.io
       zout.close
@@ -26,38 +32,12 @@ module Zinzout
     end
   end
 
-  class Zin
-    def self.new(filename, encoding)
-      if filename.nil?
-        ZinStdin.new
-      else
-        ZinFile.new(filename.to_s, encoding)
-      end
-    end
-  end
-
-  class Zout
-    def self.new(filename, encoding)
-      if filename.nil?
-        ZoutStdout.new
-      else
-        ZoutFile.new(filename.to_s, encoding)
-      end
-    end
-  end
-
-
-  class ZinFile
+  # Shared base for file-backed wrappers.
+  class ZioBase
     attr_reader :io
 
     def initialize(filename, encoding)
       @io = io_from_file(filename, encoding)
-    end
-
-    def io_from_file(filename, encoding)
-      Zlib::GzipReader.open(filename, encoding: encoding)
-    rescue Zlib::GzipFile::Error
-      ::File.open(filename, 'r', encoding: encoding)
     end
 
     def close
@@ -65,34 +45,64 @@ module Zinzout
     end
   end
 
-  class ZoutFile < ZinFile
+  # Shared base for STDIN/STDOUT passthrough wrappers.
+  class StdioWrapper
+    attr_reader :io
+
+    def initialize(io)
+      @io = io
+    end
+
+    def close
+      # no-op: never close STDIN/STDOUT
+    end
+  end
+
+  class ZinFile < ZioBase
+    private
+
     def io_from_file(filename, encoding)
-      if /\.gz\Z/.match(filename)
+      Zlib::GzipReader.open(filename, encoding: encoding)
+    rescue Zlib::GzipFile::Error
+      ::File.open(filename, 'r', encoding: encoding)
+    end
+  end
+
+  class ZoutFile < ZioBase
+    private
+
+    def io_from_file(filename, encoding)
+      if filename.end_with?('.gz')
         Zlib::GzipWriter.open(filename, nil, nil, encoding: encoding)
       else
-        File.open(filename, 'w', encoding: encoding)
+        ::File.open(filename, 'w', encoding: encoding)
       end
     end
   end
 
-
-  class ZinStdin
-    attr_reader :io
-
+  class ZinStdin < StdioWrapper
     def initialize
-      @io = STDIN
-    end
-
-    def close
-      # no op
+      super(STDIN)
     end
   end
 
-  class ZoutStdout < ZinStdin
+  class ZoutStdout < StdioWrapper
     def initialize
-      @io = STDOUT
+      super(STDOUT)
     end
   end
 
+  # Factory for input wrappers.
+  class Zin
+    def self.open(filename, encoding)
+      filename.nil? ? ZinStdin.new : ZinFile.new(filename.to_s, encoding)
+    end
+  end
 
+  # Factory for output wrappers.
+  class Zout
+    def self.open(filename, encoding)
+      filename.nil? ? ZoutStdout.new : ZoutFile.new(filename.to_s, encoding)
+    end
+  end
 end

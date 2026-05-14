@@ -9,7 +9,7 @@ Gem::Specification.new do |spec|
   spec.summary       = %q{Transparently open gzipped files for input/output}
   spec.homepage      = "https://github.com/billdueber/zinzout"
   spec.license       = "MIT"
-  spec.required_ruby_version = Gem::Requirement.new(">= 2.3.0")
+  spec.required_ruby_version = Gem::Requirement.new(">= 2.7.0")
 
 
   spec.metadata["homepage_uri"] = spec.homepage
