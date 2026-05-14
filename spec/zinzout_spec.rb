@@ -41,8 +41,8 @@ RSpec.describe Zinzout do
       expect(Zinzout.zin(Pathname.new(plain)).first.chomp).to eq("one")
     end
 
-    it "returns STDIN when called with no filename" do
-      expect(Zinzout.zin).to eq(STDIN)
+    it "returns $stdin when called with no filename" do
+      expect(Zinzout.zin).to eq($stdin)
     end
   end
 
@@ -78,8 +78,8 @@ RSpec.describe Zinzout do
       expect(Zinzout.zin(gz_path).first.chomp).to eq("one")
     end
 
-    it "returns STDOUT when called with no filename" do
-      expect(Zinzout.zout).to eq(STDOUT)
+    it "returns $stdout when called with no filename" do
+      expect(Zinzout.zout).to eq($stdout)
     end
   end
 

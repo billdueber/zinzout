@@ -4,7 +4,7 @@ require 'zlib'
 module Zinzout
   DEFAULT_ENCODING = "utf-8"
 
-  # Open a file (or STDIN) for reading, transparently handling gzip.
+  # Open a file (or $stdin) for reading, transparently handling gzip.
   # With a block, yields the IO, closes it afterwards, and returns nil.
   # Without a block, returns the raw IO (caller must close).
   def self.zin(filename = nil, encoding: DEFAULT_ENCODING)
@@ -18,7 +18,7 @@ module Zinzout
     end
   end
 
-  # Open a file (or STDOUT) for writing, transparently handling gzip.
+  # Open a file (or $stdout) for writing, transparently handling gzip.
   # With a block, yields the IO, closes it afterwards, and returns nil.
   # Without a block, returns the raw IO (caller must close).
   def self.zout(filename = nil, encoding: DEFAULT_ENCODING)
@@ -45,7 +45,7 @@ module Zinzout
     end
   end
 
-  # Shared base for STDIN/STDOUT passthrough wrappers.
+  # Shared base for $stdin/$stdout passthrough wrappers.
   class StdioWrapper
     attr_reader :io
 
@@ -54,7 +54,7 @@ module Zinzout
     end
 
     def close
-      # no-op: never close STDIN/STDOUT
+      # no-op: never close $stdin/$stdout
     end
   end
 
@@ -82,13 +82,13 @@ module Zinzout
 
   class ZinStdin < StdioWrapper
     def initialize
-      super(STDIN)
+      super($stdin)
     end
   end
 
   class ZoutStdout < StdioWrapper
     def initialize
-      super(STDOUT)
+      super($stdout)
     end
   end
 
